@@ -1,3 +1,4 @@
+import type { RelayCommand } from '../../../shared/remote-runtime/relay/desktop-session-contract'
 import { ipcRenderer } from 'electron'
 import { subscribeToIpc } from '../subscribe-to-ipc'
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
@@ -8,6 +9,7 @@ import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/rela
 import type { PreloadApi } from '../../api-types'
 
 export const mobileApi = {
+  desktopRelay: (command: RelayCommand) => ipcRenderer.invoke('mobile:desktopRelay', command),
   listNetworkInterfaces: (): Promise<{
     interfaces: { name: string; address: string; hasDefaultRoute?: boolean; tunnel?: boolean }[]
   }> => ipcRenderer.invoke('mobile:listNetworkInterfaces'),

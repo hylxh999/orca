@@ -40,6 +40,10 @@ fi
 
 CONTENTS="$APP_PATH/Contents"
 ELECTRON="$CONTENTS/MacOS/Orca"
+if [ -x "$CONTENTS/MacOS/Orca2 Desktop" ]; then
+	ELECTRON="$CONTENTS/MacOS/Orca2 Desktop"
+	export ORCA_USER_DATA_PATH="$HOME/Library/Application Support/orca2-desktop"
+fi
 CLI="$CONTENTS/Resources/app.asar.unpacked/out/cli/index.js"
 
 export ORCA_NODE_OPTIONS="${NODE_OPTIONS-}"
@@ -110,7 +114,7 @@ function read_packaged_version() {
 
 if [ "${ORCA_DISABLE_BUN_AOT_RUNTIME:-}" != "1" ]; then
 	AOT_CANDIDATES=("${ORCA_USER_DATA_PATH:-}")
-	if [ -n "${HOME:-}" ]; then
+	if [ -n "${HOME:-}" ] && [ "$ELECTRON" = "$CONTENTS/MacOS/Orca" ]; then
 		AOT_CANDIDATES+=("$HOME/Library/Application Support/Orca" "$HOME/Library/Application Support/orca")
 	fi
 	AOT_ROOTS=()

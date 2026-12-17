@@ -1,0 +1,71 @@
+name: Orca2 Desktop
+on:
+  push:
+    branches: [feat/desktop-relay]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orca2-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    if: github.repository == 'hylxh999/orca'
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            label: macOS-arm64
+            target: --mac --arm64
+            file: dist/Orca2-Desktop-mac-arm64.dmg
+          - os: windows-2022
+            label: Windows-x64
+            target: --win --x64
+            file: dist/Orca2-Desktop-windows-x64-Setup.exe
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_BUILD_COMMIT: ${{ github.sha }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      NODE_OPTIONS: --max-old-space-size=6144
+    steps:
+      - if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v2
+        with:
+          install: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/install-mobile-dependencies
+      - run: pnpm build:release
+      - run: node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+      - name: Package Orca2 Desktop
+        run: pnpm exec electron-builder --config config/scripts/development/desktop-relay/desktop-builder.cjs ${{ matrix.target }} --publish never
+        env:
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+      - name: Verify installer
+        shell: bash
+        run: |
+          test -s "${{ matrix.file }}"
+          node -e "const fs = require('node:fs'); const file = process.argv[1]; const hash = require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex'); console.log(hash, file); fs.writeFileSync(file + '.sha256', hash + '  ' + require('node:path').basename(file) + '\\n')" "${{ matrix.file }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Orca2-Desktop-${{ matrix.label }}
+          path: |
+            ${{ matrix.file }}
+            ${{ matrix.file }}.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14

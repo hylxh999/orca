@@ -26,7 +26,7 @@ registerUpdaterService({
   isQuittingForUpdate: () => updater.isQuittingForUpdate(),
   isNativeUpdateInstallUnderWay: () => updater.isNativeUpdateInstallUnderWay(),
   applyTeamPolicyBeforeQuit: () => updater.applyTeamPolicyBeforeQuit(),
-  applyAutomaticUpdatesSetting: () => updater.applyAutomaticUpdatesSetting()
+  applyAutomaticUpdatesSetting
 })
 
 export function resolveUpdateInstallMode(isServeMode: boolean): UpdateInstallMode {
@@ -64,19 +64,27 @@ export function installRemoteServerUpdate(
 }
 
 export function checkForUpdates(): void {
-  updater.checkForUpdates()
+  if (process.env.ORCA2_DESKTOP !== '1') {
+    updater.checkForUpdates()
+  }
 }
 
 export function checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
-  updater.checkForUpdatesFromMenu(options)
+  if (process.env.ORCA2_DESKTOP !== '1') {
+    updater.checkForUpdatesFromMenu(options)
+  }
 }
 
 export function applyAutomaticUpdatesSetting(): void {
-  updater.applyAutomaticUpdatesSetting()
+  if (process.env.ORCA2_DESKTOP !== '1') {
+    updater.applyAutomaticUpdatesSetting()
+  }
 }
 
 export function downloadUpdate(): void {
-  updater.downloadUpdate()
+  if (process.env.ORCA2_DESKTOP !== '1') {
+    updater.downloadUpdate()
+  }
 }
 
 export function quitAndInstall(): QuitAndInstallAdmission {
@@ -130,5 +138,7 @@ export function setupAutoUpdater(
   mainWindow: BrowserWindow | null,
   opts?: UpdaterSetupOptions
 ): void {
-  updater.setupAutoUpdater(mainWindow, opts)
+  if (process.env.ORCA2_DESKTOP !== '1') {
+    updater.setupAutoUpdater(mainWindow, opts)
+  }
 }

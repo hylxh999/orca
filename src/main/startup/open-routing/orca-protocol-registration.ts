@@ -9,7 +9,12 @@ export function registerOrcaProtocolClient(
   app: Pick<App, 'isPackaged' | 'isDefaultProtocolClient' | 'setAsDefaultProtocolClient'>,
   options: { platform: NodeJS.Platform; desktopLaunch: boolean }
 ): boolean {
-  if (options.platform !== 'win32' || !app.isPackaged || !options.desktopLaunch) {
+  if (
+    process.env.ORCA2_DESKTOP === '1' ||
+    options.platform !== 'win32' ||
+    !app.isPackaged ||
+    !options.desktopLaunch
+  ) {
     return false
   }
   if (app.isDefaultProtocolClient('orca')) {

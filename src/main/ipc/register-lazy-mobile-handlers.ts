@@ -38,6 +38,10 @@ export function registerLazyMobileHandlers(
     }
     return dependencies.consumePendingPairingNotifications(event.sender.id)
   })
+  registerLazyIpcHandleGroup(['mobile:desktopRelay'], async (ipc) => {
+    const { registerDesktopRelay } = await import('./desktop-relay/ipc')
+    registerDesktopRelay(ipc)
+  })
   registerLazyIpcHandleGroup(LAZY_MOBILE_CHANNELS, async (ipc) => {
     const { registerMobileHandlers } = await import('./mobile')
     registerMobileHandlers(rpcServer, { getRelayStatus: dependencies.getRelayStatus }, ipc)

@@ -215,6 +215,12 @@ export function configureDevUserDataPath(isDev: boolean): void {
   }
 
   if (!isDev) {
+    if (process.env.ORCA2_DESKTOP === '1') {
+      const profile = join(app.getPath('appData'), 'orca2-desktop')
+      mkdirSync(profile, { recursive: true, mode: 0o700 })
+      app.setPath('userData', profile)
+      app.setPath('sessionData', profile)
+    }
     return
   }
   const overrideUserDataPath = process.env.ORCA_DEV_USER_DATA_PATH

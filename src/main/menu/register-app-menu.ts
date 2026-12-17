@@ -1,4 +1,5 @@
 import { BrowserWindow, Menu, app } from 'electron'
+import { addOrca2CompanionMenu } from './orca2-companion-menu'
 import { getEffectiveKeybindingsForAction } from '../../shared/keybindings/effective'
 import type { KeybindingActionId, KeybindingOverrides } from '../../shared/keybindings/types'
 import type { UpdateCheckOptions } from '../../shared/updater/update-status-types'
@@ -81,6 +82,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   // Share modifier-click release-channel routing across platform-specific update menu locations.
   const checkForUpdatesItem: Electron.MenuItemConstructorOptions = {
     id: CHECK_FOR_UPDATES_ID,
+    visible: process.env.ORCA2_DESKTOP !== '1',
     enabled: !pendingUpdaterSetupRegistration(),
     label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
     click: (_menuItem, _window, event) => {
@@ -307,6 +309,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     helpMenu
   ]
 
+  addOrca2CompanionMenu(template)
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
 }
 

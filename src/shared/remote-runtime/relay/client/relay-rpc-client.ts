@@ -13,11 +13,18 @@ type PendingRequest = {
   unsentFrame: string | null
 }
 
+type ExecutionHost = `runtime:${string}`
+
 export type RelayRpcClient = {
-  sendRequest(method: string, params?: unknown): Promise<RpcResponse>
+  sendRequest(method: string, params?: unknown, executionHost?: ExecutionHost): Promise<RpcResponse>
   /** A host stream on this link; frames reach `listener` until the host ends it or `release`. A
    *  closed link ends it with a `{ type: 'error' }` frame. */
-  subscribe(method: string, params: unknown, listener: (result: unknown) => void): () => void
+  subscribe(
+    method: string,
+    params: unknown,
+    listener: (result: unknown) => void,
+    executionHost?: ExecutionHost
+  ): () => void
   getTranscriptHashB64(): string | null
   close(): void
 }
@@ -54,10 +61,34 @@ export function connectRelayRpcClient(
   let intentionallyClosed = false
   let authenticated = false
   const authenticatedWaiters = new Set<{ resolve: () => void; reject: (error: Error) => void }>()
-  const streams = new RelayRpcStreams({
+  const streams = new RelayRpcStreams<{ executionHost: ExecutionHost }>({
     nextId: () => `relay-rpc-${++requestCounter}`,
-    sendFrame: ({ id, method, params }) =>
-      link.sendText(JSON.stringify({ id, ...credentialFields, method, params })),
+    requestBoundUnsubscribe: (method, params) => {
+      if (method !== 'terminal.subscribe' || !params || typeof params !== 'object') {
+        return null
+      }
+      if (!('terminal' in params && 'client' in params)) {
+        return null
+      }
+      const { terminal, client } = params
+      if (
+        typeof terminal !== 'string' ||
+        !terminal ||
+        !client ||
+        typeof client !== 'object' ||
+        !('id' in client) ||
+        typeof client.id !== 'string' ||
+        !client.id
+      ) {
+        return null
+      }
+      return {
+        method: 'terminal.unsubscribe',
+        params: { subscriptionId: `${terminal}:${client.id}`, client: { id: client.id } }
+      }
+    },
+    sendFrame: ({ id, method, params, envelope }) =>
+      link.sendText(JSON.stringify({ id, ...credentialFields, method, params, ...envelope })),
     waitForConnected: () =>
       authenticated
         ? Promise.resolve()
@@ -153,14 +184,14 @@ export function connectRelayRpcClient(
   }
 
   return {
-    sendRequest(method, params) {
+    sendRequest(method, params, executionHost) {
       if (closed) {
         return Promise.reject(new Error('relay RPC client closed'))
       }
       const id = `relay-rpc-${++requestCounter}`
       let frame: string
       try {
-        frame = JSON.stringify({ id, ...credentialFields, method, params })
+        frame = JSON.stringify({ id, ...credentialFields, method, params, executionHost })
       } catch (error) {
         return Promise.reject(error instanceof Error ? error : new Error(String(error)))
       }
@@ -177,8 +208,13 @@ export function connectRelayRpcClient(
         }
       })
     },
-    subscribe(method, params, listener) {
-      return streams.subscribe(method, params, listener).release
+    subscribe(method, params, listener, executionHost) {
+      return streams.subscribe(
+        method,
+        params,
+        listener,
+        executionHost ? { executionHost } : undefined
+      ).release
     },
     getTranscriptHashB64: () => link.getTranscriptHashB64(),
     close: () => {

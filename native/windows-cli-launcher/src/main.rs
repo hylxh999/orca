@@ -52,7 +52,19 @@ fn main() {
         ))
     };
 
-    let electron_path = app_directory.join("Orca.exe");
+    let orca2 = app_directory.join("Orca2 Desktop.exe");
+    let electron_path = if orca2.is_file() {
+        env::set_var("ORCA_DISABLE_BUN_AOT_RUNTIME", "1");
+        if let Some(root) = env::var_os("APPDATA") {
+            env::set_var(
+                "ORCA_USER_DATA_PATH",
+                std::path::Path::new(&root).join("orca2-desktop"),
+            );
+        }
+        orca2
+    } else {
+        app_directory.join("Orca.exe")
+    };
     if !electron_path.is_file() {
         fail(&format!(
             "Unable to locate Orca.exe next to \"{}\"",

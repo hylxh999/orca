@@ -1,3 +1,4 @@
+import type { RelayAction } from '../../../shared/remote-runtime/relay/desktop-session-contract'
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import type { MobileRelayStatusDetail } from '../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { MobilePairingConnectionMode } from '../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
@@ -6,6 +7,7 @@ import type { MobileRelayMintFailure } from '../../../shared/remote-runtime/rela
 import type { RuntimeAccessGrant } from '../../../shared/remote-runtime/host-catalog/runtime-access-grants'
 
 export type MobileApi = {
+  desktopRelay?: RelayAction
   listNetworkInterfaces: () => Promise<{
     interfaces: { name: string; address: string; hasDefaultRoute?: boolean; tunnel?: boolean }[]
   }>

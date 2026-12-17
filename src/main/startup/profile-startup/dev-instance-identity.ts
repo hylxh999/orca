@@ -55,16 +55,18 @@ export function getDevInstanceIdentity(
   env: NodeJS.ProcessEnv = process.env
 ): DevInstanceIdentity {
   if (!isDev) {
+    const orca2 = env.ORCA2_DESKTOP === '1'
+    const name = orca2 ? 'Orca2 Desktop' : BASE_APP_NAME
     return {
-      name: BASE_APP_NAME,
-      appName: BASE_APP_NAME,
+      name,
+      appName: name,
       isDev: false,
       devLabel: null,
       devBranch: null,
       devWorktreeName: null,
       devRepoRoot: null,
       dockBadgeLabel: null,
-      appUserModelId: BASE_APP_USER_MODEL_ID
+      appUserModelId: orca2 ? 'local.hylxh999.orca2.desktop' : BASE_APP_USER_MODEL_ID
     }
   }
 
