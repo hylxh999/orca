@@ -1,7 +1,7 @@
 name: Orca2 Desktop
 on:
   push:
-    branches: [feat/desktop-relay]
+    branches: [build/orca2-macos-26]
   workflow_dispatch:
 
 permissions:
@@ -21,22 +21,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-26
             label: macOS-arm64
             target: --mac --arm64
             file: dist/Orca2-Desktop-mac-arm64.dmg
-          - os: windows-2022
-            label: Windows-x64
-            target: --win --x64
-            file: dist/Orca2-Desktop-windows-x64-Setup.exe
     env:
       ORCA_BACKGROUND_LAUNCH: '1'
       ORCA_BUILD_COMMIT: ${{ github.sha }}
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       NODE_OPTIONS: --max-old-space-size=6144
     steps:
-      - if: runner.os == 'Windows'
-        run: git config --global core.longpaths true
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
