@@ -11,9 +11,9 @@ import type {
 } from '../../../../../../shared/remote-runtime/relay/desktop-session-contract'
 
 type Failure = Extract<RelayReply, { ok: false }>['error']
-type Props = { dispatch: RelayAction }
+type Props = { dispatch: RelayAction; desktop?: boolean }
 
-export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
+export function useRelayBrowser({ dispatch, zh, desktop }: Props & { zh: boolean }) {
   const [device, setDevice] = useState<RelayDevice | null>(null)
   const [storage, setStorage] = useState<Extract<RelayReply, { ok: true }>['storage']>()
   const [remember, setRemember] = useState(true)
@@ -33,6 +33,7 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
   const [workspace, setWorkspace] = useState('')
   const [sessions, setSessions] = useState<RelaySession[]>()
   const [selected, setSelected] = useState<RelaySession>()
+  const [messages, setMessages] = useState<{ role: string; text: string }[]>()
   const [output, setOutput] = useState<string>()
   const [draft, setDraft] = useState('')
   const [errorCode, setErrorCode] = useState<string>()
@@ -41,7 +42,6 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
   const [truncated, setTruncated] = useState(false)
   const [auto, setAuto] = useState(true)
   const [ready, setReady] = useState(false)
-  const [pending, setPending] = useState(false)
   const [updated, setUpdated] = useState<Date>()
   const log = useRef<HTMLPreElement>(null)
   const follow = useRef(true)
@@ -49,6 +49,7 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
   const generation = useRef(0)
   const working = useRef(false)
   function clearView() {
+    setMessages(undefined)
     setSelected(undefined)
     setOutput(undefined)
     setDraft('')
@@ -60,6 +61,12 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
       return
     }
     working.current = true
+    return perform(command).finally(() => {
+      working.current = false
+      setBusy(undefined)
+    })
+  }
+  async function perform(command: RelayCommand) {
     const seq = ++generation.current
     setError(undefined)
     setErrorCode(undefined)
@@ -110,6 +117,13 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
             page.messages = [...page.messages, ...viewed.page.messages]
           }
           setViewed({ record, page })
+          if (desktop) {
+            setMessages(undefined)
+            setSelected(page.chat)
+            if (!command.older) {
+              setOutput('')
+            }
+          }
         }
       } else if (command.action === 'send') {
         setDraft('')
@@ -118,10 +132,12 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
           setError(fresh?.error ?? 'unavailable')
           return
         }
+        setMessages(fresh.messages)
         setOutput(fresh.output)
         setUpdated(new Date())
         follow.current = true
       } else if (command.action === 'read') {
+        setMessages(result.messages)
         setOutput(result.output)
         setUpdated(new Date())
       } else {
@@ -138,11 +154,10 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
           setHost(command.action === 'workspaces' ? command.host : '')
         }
       }
+      return result
     } catch {
       setError(command.action === 'send' ? 'unknown' : 'offline')
-    } finally {
-      working.current = false
-      setBusy(undefined)
+      return undefined
     }
   }
   const restore = useEffectEvent(() => {
@@ -182,16 +197,6 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
     }
   }, [dispatch])
   useEffect(() => {
-    if (!busy) {
-      return
-    }
-    const timer = setTimeout(() => setPending(true), 250)
-    return () => {
-      clearTimeout(timer)
-      setPending(false)
-    }
-  }, [busy])
-  useEffect(() => {
     const el = log.current
     if (el && follow.current) {
       el.scrollTop = el.scrollHeight
@@ -202,7 +207,6 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
       return
     }
     let cancelled = false
-    let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
       if (!document.hidden && !working.current && !reading.current) {
         const call = dispatch({ action: 'read', session: selected.id })
@@ -211,6 +215,7 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
           const r = await call
           if (!cancelled && !working.current) {
             if (r.ok) {
+              setMessages(r.messages)
               setOutput(r.output)
               setUpdated(new Date())
             } else {
@@ -224,18 +229,14 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
           if (!cancelled) {
             setError('offline')
           }
-        } finally {
-          reading.current = null
         }
-      }
-      if (!cancelled) {
-        timer = setTimeout(tick, 3000)
+        reading.current = null
       }
     }
-    timer = setTimeout(tick, 3000)
+    const timer = setInterval(() => void tick(), 3000)
     return () => {
       cancelled = true
-      clearTimeout(timer)
+      clearInterval(timer)
     }
   }, [selected, auto, busy, error, output, device, dispatch])
 
@@ -266,9 +267,10 @@ export function useRelayBrowser({ dispatch, zh }: Props & { zh: boolean }) {
     host,
     hostName,
     locked,
+    messages,
     log,
     output,
-    pending,
+    pending: Boolean(busy),
     remember,
     run,
     selected,

@@ -111,6 +111,7 @@ export class DesktopRelaySessions {
   private async run(command: RelayCommand): Promise<RelayReply> {
     const connection = this.connection
     switch (command.action) {
+      case 'importMacPairing':
       case 'saveDevice':
       case 'status':
         return { ok: true, device: this.state() }
@@ -278,7 +279,7 @@ export class DesktopRelaySessions {
           return {
             ok: true,
             device: this.state(),
-            output: await readSession(client, target, this.host)
+            ...(await readSession(client, target, this.host))
           }
         }
         await sendSession(client, target, this.host, command.text, connection.clientId)

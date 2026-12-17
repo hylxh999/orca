@@ -8,6 +8,7 @@ export type RelayDevice = {
 export type RelayCommand =
   | { action: 'status' | 'forget' | 'disconnect' | 'reconnect' }
   | { action: 'pair'; code: string; remember?: boolean }
+  | { action: 'importMacPairing' }
   | { action: 'saveDevice' }
   | { action: 'history'; host: string; limit: 100 | 500 | 2000; force?: boolean }
   | { action: 'transcript'; session: string; older?: boolean }
@@ -27,6 +28,7 @@ export type RelayReply =
       workspaces?: RelayChoice[]
       sessions?: RelaySession[]
       output?: string
+      messages?: HistoryPage['messages']
       truncated?: boolean
     }
   | {

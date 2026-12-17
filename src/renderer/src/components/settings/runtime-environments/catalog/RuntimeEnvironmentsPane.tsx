@@ -206,9 +206,7 @@ export function RuntimeEnvironmentsPane({
         />
       ) : null}
 
-      {canGeneratePairingUrl && window.api.mobile?.desktopRelay ? (
-        <DesktopRelayPanel dispatch={window.api.mobile.desktopRelay} />
-      ) : null}
+      {canGeneratePairingUrl && window.api.mobile?.desktopRelay ? <DesktopRelayPanel /> : null}
 
       {/* Default-host deep links land on the list, where each row's menu changes the default. */}
       <div data-settings-section="default-runtime" className="scroll-mt-8 space-y-2">

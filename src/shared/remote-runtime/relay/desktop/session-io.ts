@@ -111,12 +111,12 @@ export async function readSession(
   client: RelayRpcClient,
   target: Target,
   host: Host
-): Promise<string> {
+): Promise<{ output: string; messages?: { role: string; text: string }[] }> {
   if (target.kind === 'terminal') {
     const result = output.parse(
       await request(client, 'terminal.read', { terminal: target.key, limit: 200 }, host)
     )
-    return tail(result.terminal.tail.join('\n'))
+    return { output: tail(result.terminal.tail.join('\n')) }
   }
   const { page } = history.parse(
     await request(
@@ -130,7 +130,7 @@ export async function readSession(
     throw new Refusal('invalid')
   }
   target.fence = page.fence
-  const messages: string[] = []
+  const messages: { role: string; text: string }[] = []
   for (const row of page.items) {
     const item = message.safeParse(row)
     if (!item.success) {
@@ -142,10 +142,10 @@ export async function readSession(
       .filter(Boolean)
       .join('\n')
     if (text) {
-      messages.push(`${body.role}\n${text}`)
+      messages.push({ role: body.role, text: tail(text) })
     }
   }
-  return tail(messages.join('\n\n'))
+  return { messages, output: tail(messages.map((m) => [m.role, m.text].join('\n')).join('\n\n')) }
 }
 export async function sendSession(
   client: RelayRpcClient,

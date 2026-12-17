@@ -1,3 +1,4 @@
+import { boundHostList } from '../../../host-picker/bounded-host-list'
 import { useState } from 'react'
 import { Input } from '../../../ui/input'
 import { CodexHistoryPane } from './CodexHistoryPane'
@@ -64,7 +65,7 @@ export function RelayBrowser({ dispatch, zh }: { dispatch: RelayAction; zh: bool
     hosts.length > 20 && filter
       ? hosts.filter((h) => hostName(h).toLowerCase().includes(filter.toLowerCase()))
       : hosts
-  const visibleHosts = matches.slice(0, 20)
+  const { shown } = boundHostList(matches, { limit: 20 })
   return (
     <div className="min-w-0 space-y-3 rounded-lg border border-border bg-background p-3 text-sm">
       {storage === 'blocked' || storage === 'corrupt' || !device ? (
@@ -139,7 +140,7 @@ export function RelayBrowser({ dispatch, zh }: { dispatch: RelayAction; zh: bool
                     onChange={(e) => setFilter(e.target.value)}
                   />
                 ) : null}
-                {visibleHosts.map((h) => (
+                {shown.map((h) => (
                   <Button
                     type="button"
                     key={h.id}

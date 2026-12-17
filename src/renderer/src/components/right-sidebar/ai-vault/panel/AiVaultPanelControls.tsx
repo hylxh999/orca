@@ -1,3 +1,5 @@
+import { useRelayChat } from '@/components/relay-chat/RelayChatProvider'
+import { RelayHostItems } from '@/components/relay-chat/RelayHostItems'
 import type React from 'react'
 import { refreshRuntimeEnvironmentCatalog } from '@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh'
 import {
@@ -170,10 +172,13 @@ export function VaultHostScopeMenu({
   onExecutionHostScopeChange: (scope: ExecutionHostScope) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const desk = useRelayChat()
   const selectedOption = hostOptions.find((option) => option.id === executionHostScope)
-  const label = selectedOption
-    ? aiVaultHostScopeLabel(selectedOption, t)
-    : getTranslatedExecutionHostLabel(executionHostScope, t)
+  const label = desk?.scope
+    ? desk.hostLabel
+    : selectedOption
+      ? aiVaultHostScopeLabel(selectedOption, t)
+      : getTranslatedExecutionHostLabel(executionHostScope, t)
 
   return (
     <DropdownMenu
@@ -205,8 +210,14 @@ export function VaultHostScopeMenu({
           {t('auto.components.right.sidebar.AiVaultPanelControls.host', 'Host')}
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup
-          value={executionHostScope}
-          onValueChange={(value) => onExecutionHostScopeChange(value as ExecutionHostScope)}
+          value={desk?.scope ? '' : executionHostScope}
+          onValueChange={(value) => {
+            const item = hostOptions.find((row) => row.id === value)
+            if (item) {
+              desk?.returnLocal()
+              onExecutionHostScopeChange(item.id)
+            }
+          }}
         >
           {hostOptions.map((option) => (
             <DropdownMenuRadioItem key={option.id} value={option.id}>
@@ -214,6 +225,7 @@ export function VaultHostScopeMenu({
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
+        <RelayHostItems />
       </DropdownMenuContent>
     </DropdownMenu>
   )

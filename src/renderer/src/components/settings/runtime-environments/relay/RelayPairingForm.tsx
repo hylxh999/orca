@@ -51,6 +51,18 @@ export function RelayPairingForm({
             void run({ action: 'pair', code, remember: !!storage && remember })
           }}
         >
+          {window.api?.platform?.get().platform === 'darwin' ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
+              type="button"
+              disabled={disabled}
+              onClick={() => void run({ action: 'importMacPairing' })}
+            >
+              {zh ? '沿用 Orca2 已保存的配对' : 'Reuse Orca2 pairing'}
+            </Button>
+          ) : null}
           <p className="text-xs leading-5 text-muted-foreground">
             {zh
               ? '在另一台电脑的「设置 → 移动端」选择 Orca Relay，关闭「本地连接」，生成并复制配对码。只使用你信任的设备。'

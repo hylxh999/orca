@@ -1,3 +1,5 @@
+import { useRelayChat } from '@/components/relay-chat/RelayChatProvider'
+import { RelayHistory } from '@/components/relay-chat/RelayHistory'
 import { useMemo, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
@@ -69,6 +71,7 @@ export default function AiVaultPanel({
   onSessionOpened,
   resumeHere
 }: AiVaultPanelProps): React.JSX.Element {
+  const desk = useRelayChat()
   const t = useTranslate()
   const {
     workspaceId: activeWorktreeId,
@@ -254,7 +257,7 @@ export default function AiVaultPanel({
     [filteredSessions, hostScopeOptions, searching, t]
   )
 
-  useAiVaultPanelHandle(ref, {
+  useAiVaultPanelHandle(desk?.scope ? undefined : ref, {
     query,
     setQuery,
     changeScope: handleScopeChange,
@@ -272,6 +275,16 @@ export default function AiVaultPanel({
     requestDelete
   })
 
+  if (desk?.scope) {
+    return (
+      <RelayHistory
+        ref={ref}
+        onSessionOpened={onSessionOpened}
+        headerAction={headerAction}
+        menu={{ executionHostScope, hostOptions: hostScopeOptions, onExecutionHostScopeChange }}
+      />
+    )
+  }
   return (
     <div
       className="@container/ai-vault flex h-full min-h-0 flex-col bg-sidebar outline-none"

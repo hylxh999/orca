@@ -1,3 +1,5 @@
+import { RelayConversation } from '@/components/relay-chat/RelayConversation'
+import { useRelayChat } from '@/components/relay-chat/RelayChatProvider'
 import { memo, Suspense, useCallback, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useTranslate } from '@/i18n/use-translate'
@@ -137,6 +139,7 @@ export function AppWorkspaceShell(props: {
 }): React.JSX.Element {
   const t = useTranslate()
   const { layout, floatingWorkspace } = props
+  const showRelay = useRelayChat()?.visible && layout.activeView === 'terminal'
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
@@ -258,6 +261,7 @@ export function AppWorkspaceShell(props: {
                   </div>
                 )}
                 <div
+                  inert={showRelay || undefined}
                   ref={pageColumnRef}
                   data-app-page-column=""
                   // Isolate non-workspace pages so sticky headers stay below the rail, sidebar handles, and floating panels.
@@ -301,6 +305,7 @@ export function AppWorkspaceShell(props: {
                   </Suspense>
                   <SharedBotPendingPageHost />
                 </div>
+                {showRelay ? <RelayConversation /> : null}
               </div>
             </div>
           </div>

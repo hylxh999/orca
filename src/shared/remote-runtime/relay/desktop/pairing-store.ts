@@ -3,6 +3,7 @@ import type { DesktopRelaySessions } from './sessions'
 import type { RelayAction, RelayReply } from '../desktop-session-contract'
 
 export type PairingStore = {
+  readCompanion?: () => Promise<string | null>
   postMessage(
     request: { action: 'read' | 'remove' } | { action: 'save'; data: string }
   ): Promise<string | null>
@@ -61,6 +62,26 @@ export function bindPairingStore(
       }
       if (!loaded) {
         return failure
+      }
+      if (command.action === 'importMacPairing') {
+        if (!store.readCompanion || connection.paired) {
+          return failure
+        }
+        try {
+          const resume = await store.readCompanion()
+          if (!resume) {
+            return failure
+          }
+          connection.restoreResume(resume)
+          await save()
+        } catch {
+          return failure
+        }
+        const result = await sessions.dispatch({ action: 'reconnect' })
+        if (!result.ok) {
+          return result
+        }
+        return { ...result, storage, expiresAt: connection.expiresAt }
       }
       if (command.action === 'saveDevice') {
         if (!connection.connected) {

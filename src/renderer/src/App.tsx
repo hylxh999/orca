@@ -1,3 +1,4 @@
+import { RelayChatProvider } from './components/relay-chat/RelayChatProvider'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -168,31 +169,33 @@ function App(): React.JSX.Element {
           <ManagedSignInGateHost />
         ) : (
           <>
-            <ConfirmationDialogProvider>
-              {desktop && <BrowserPagePrompts />}
-              <AddToChatPointMenuHost />
-              <LinkRoutingPreferenceDialogProvider>
-                <AppBackgroundServices />
-                {showsDockBadge && (
-                  <UnreadDockBadgeSync floatingTerminalOpen={floatingWorkspace.open} />
-                )}
-                {desktop && <SpaceWindowStatePublisher />}
-                <CollapsedSidebarHeaderWidthContext.Provider
-                  value={layout.collapsedSidebarHeaderWidth}
-                >
-                  <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
-                </CollapsedSidebarHeaderWidthContext.Provider>
-                {nativeControls.active && (
-                  <TitleBarOverlaySync layout={layout} nativeControls={nativeControls} />
-                )}
-                <AppRootSurfaces
-                  floatingWorkspace={floatingWorkspace}
-                  onboardingGate={onboardingGate}
-                />
-                {desktop && <BrowserWebAuthnAccountDialog />}
-                {desktop && <BrowserExtensionInstallDialog />}
-              </LinkRoutingPreferenceDialogProvider>
-            </ConfirmationDialogProvider>
+            <RelayChatProvider>
+              <ConfirmationDialogProvider>
+                {desktop && <BrowserPagePrompts />}
+                <AddToChatPointMenuHost />
+                <LinkRoutingPreferenceDialogProvider>
+                  <AppBackgroundServices />
+                  {showsDockBadge && (
+                    <UnreadDockBadgeSync floatingTerminalOpen={floatingWorkspace.open} />
+                  )}
+                  {desktop && <SpaceWindowStatePublisher />}
+                  <CollapsedSidebarHeaderWidthContext.Provider
+                    value={layout.collapsedSidebarHeaderWidth}
+                  >
+                    <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
+                  </CollapsedSidebarHeaderWidthContext.Provider>
+                  {nativeControls.active && (
+                    <TitleBarOverlaySync layout={layout} nativeControls={nativeControls} />
+                  )}
+                  <AppRootSurfaces
+                    floatingWorkspace={floatingWorkspace}
+                    onboardingGate={onboardingGate}
+                  />
+                  {desktop && <BrowserWebAuthnAccountDialog />}
+                  {desktop && <BrowserExtensionInstallDialog />}
+                </LinkRoutingPreferenceDialogProvider>
+              </ConfirmationDialogProvider>
+            </RelayChatProvider>
             <PlainSshTerminalPanels />
             <PluginShotReplayMount />
             <PluginUpdateReviewHost />

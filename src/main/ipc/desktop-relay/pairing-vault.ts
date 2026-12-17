@@ -1,3 +1,4 @@
+import { readKeychainPassword } from '../../macos-keychain/generic-password'
 import { app, safeStorage } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
@@ -14,6 +15,16 @@ function requireEncryption(): void {
 }
 
 export const pairingVault: PairingStore = {
+  async readCompanion() {
+    if (
+      process.platform !== 'darwin' ||
+      process.env.ORCA_E2E_USER_DATA_DIR ||
+      process.env.ORCA2_DESKTOP !== '1'
+    ) {
+      return null
+    }
+    return readKeychainPassword('local.hylxh999.orca2.relay.resume', 'paired-computer')
+  },
   async postMessage(request) {
     const path = join(app.getPath('userData'), 'orca2-desktop-pairing.bin')
     switch (request.action) {
